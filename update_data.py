@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026-present Kaspar Winckler
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import locale
+import os
+import sys
+import requests
+
+locale.setlocale(locale.LC_COLLATE, "fr_FR.UTF-8")
+
+XTOKEN = sys.argv[1]
+QUALITIES = ("hifi", "midfi", "lowfi")
+
+
+def _query_graphql(query):
+    url = "https://openapi.radiofrance.fr/v1/graphql"
+    response = requests.post(
+        url, headers={"x-token": XTOKEN}, json={"query": query}, timeout=15
+    )
+    response.raise_for_status()
+    payload = response.json()
+
+    if "errors" in payload:
+        raise RuntimeError(f"GraphQL errors: {payload['errors']}")
+
+    return payload["data"]
+
+
+def _url_exists(session, url):
+    try:
+        response = session.head(url, allow_redirects=True, timeout=10)
+        return response.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def _get_best_stream_url(session, radio_id):
+    for quality in QUALITIES:
+        url = f"https://stream.radiofrance.fr/{radio_id}/{radio_id}_{quality}.m3u8"
+        if _url_exists(session, url):
+            return url
+    return None
+
+
+def get_data():
+    query = """
+    {
+      brands {
+        id
+        title
+        liveStream
+        localRadios {
+          id
+          title
+          liveStream
+        }
+        webRadios {
+          id
+          title
+          liveStream
+        }
+      }
+    }
+    """
+
+    with requests.Session() as session:
+        brands = {
+            "monpetitfranceinter": (
+                "Mon Petit France Inter",
+                {
+                    "monpetitfranceinter": (
+                        "Mon Petit France Inter",
+                        _get_best_stream_url(session, "monpetitfranceinter"),
+                    ),
+                },
+            ),
+        }
+
+        for brand in _query_graphql(query)["brands"]:
+            brand_id = brand["id"].lower()
+            brand_title = brand["title"]
+            stations = {}
+
+            for group in ([brand], brand.get("localRadios"), brand.get("webRadios")):
+                for radio in group or ():
+                    live_stream = radio.get("liveStream")
+                    if not live_stream:
+                        continue
+
+                    radio_id = live_stream.split("/")[-1].split("-")[0]
+                    radio_title = radio["title"]
+
+                    if not radio_title.lower().startswith(brand_title.lower()):
+                        radio_title = f"{brand_title} {radio_title}"
+
+                    stream_url = _get_best_stream_url(session, radio_id)
+                    stations[radio_id] = (radio_title, stream_url)
+
+            if stations:
+                sorted_stations = dict(
+                    sorted(
+                        stations.items(), key=lambda item: locale.strxfrm(item[1][0])
+                    )
+                )
+                brands[brand_id] = (brand_title, sorted_stations)
+
+    return dict(sorted(brands.items(), key=lambda item: locale.strxfrm(item[1][0])))
+
+
+if __name__ == "__main__":
+    brands = get_data()
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    output_dir = os.path.join(base_dir, "resources", "lib")
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "data.py")
+
+    content = "\n".join(
+        (
+            "# SPDX-FileCopyrightText: 2026-present Kaspar Winckler",
+            "# SPDX-License-Identifier: GPL-3.0-or-later",
+            "",
+            f"BRANDS = {brands!r}",
+            "",
+        )
+    )
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    print(f"Updated {output_path}")
