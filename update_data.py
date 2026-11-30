@@ -9,7 +9,6 @@ import requests
 locale.setlocale(locale.LC_COLLATE, "fr_FR.UTF-8")
 
 XTOKEN = sys.argv[1]
-QUALITIES = ("hifi", "midfi", "lowfi")
 
 
 def _query_graphql(query):
@@ -34,12 +33,9 @@ def _url_exists(session, url):
         return False
 
 
-def _get_best_stream_url(session, radio_id):
-    for quality in QUALITIES:
-        url = f"https://stream.radiofrance.fr/{radio_id}/{radio_id}_{quality}.m3u8"
-        if _url_exists(session, url):
-            return url
-    return None
+def _get_stream_url(session, radio_id):
+    url = f"https://stream.radiofrance.fr/{radio_id}/{radio_id}.m3u8"
+    return url if _url_exists(session, url) else None
 
 
 def get_data():
@@ -70,7 +66,7 @@ def get_data():
                 {
                     "monpetitfranceinter": (
                         "Mon Petit France Inter",
-                        _get_best_stream_url(session, "monpetitfranceinter"),
+                        _get_stream_url(session, "monpetitfranceinter"),
                     ),
                 },
             ),
@@ -93,7 +89,7 @@ def get_data():
                     if not radio_title.lower().startswith(brand_title.lower()):
                         radio_title = f"{brand_title} {radio_title}"
 
-                    stream_url = _get_best_stream_url(session, radio_id)
+                    stream_url = _get_stream_url(session, radio_id)
                     stations[radio_id] = (radio_title, stream_url)
 
             if stations:

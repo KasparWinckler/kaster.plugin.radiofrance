@@ -52,8 +52,8 @@ def radios(folder, brand_id=""):
 
     title, stations = brand
     folder.cache = True
-    folder.content = "videos"
     folder.category = title
+    folder.content = "videos"
 
     for radio_id in stations:
         add_radio(folder, radio_id)
@@ -62,8 +62,8 @@ def radios(folder, brand_id=""):
 @kaster.folder
 def radiofrance(folder):
     folder.cache = True
-    folder.content = "videos"
     folder.category = "Radio France"
+    folder.content = "videos"
 
     for radio_id in RADIOS:
         add_radio(folder, radio_id)
@@ -73,14 +73,20 @@ def radiofrance(folder):
 def play(radio_id=""):
     radio = RADIOS.get(radio_id)
     if radio is None:
-        raise ValueError("Cette station n'est plus disponible.")
+        raise ValueError("Cette station n'est pas disponible.")
 
     brand_id, title, stream_url = radio
+
+    kaster.check_inputstream("hls")
 
     return {
         **item(title, brand_id),
         "path": stream_url,
         "mimetype": "application/vnd.apple.mpegurl",
+        "contentlookup": False,
+        "properties": {
+            "inputstream": "inputstream.adaptive",
+        },
     }
 
 
