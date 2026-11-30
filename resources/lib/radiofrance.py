@@ -18,11 +18,11 @@ RADIOS = {
 
 def item(title, icon_id):
     logo = os.path.join(ICONS_DIR, f"{icon_id}.png")
-    return {
-        "label": title,
-        "art": {"icon": logo, "thumb": logo},
-        "videoinfotag": {"title": title},
-    }
+    return kaster.ListItem(
+        label=title,
+        art={"icon": logo, "thumb": logo},
+        videoinfotag={"title": title},
+    )
 
 
 def add_radio(folder, radio_id):
@@ -76,18 +76,7 @@ def play(radio_id=""):
         raise ValueError("Cette station n'est pas disponible.")
 
     brand_id, title, stream_url = radio
-
-    kaster.check_inputstream("hls")
-
-    return {
-        **item(title, brand_id),
-        "path": stream_url,
-        "mimetype": "application/vnd.apple.mpegurl",
-        "contentlookup": False,
-        "properties": {
-            "inputstream": "inputstream.adaptive",
-        },
-    }
+    return item(title, brand_id).hls(stream_url)
 
 
 def run():
