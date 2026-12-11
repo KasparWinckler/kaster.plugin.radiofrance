@@ -11,21 +11,10 @@ import xbmc
 import xbmcgui
 
 from resources.lib import live
-from resources.lib.data import BRANDS
+from resources.lib.data import RADIOS, STREAMS
 
 ICONS_DIR = os.path.join(kaster.get_info("path"), "resources", "images")
 FANART = os.path.join(ICONS_DIR, "fanart.jpg")
-
-RADIOS = {
-    radio_id: station
-    for brand in BRANDS.values()
-    for radio_id, station in brand.stations.items()
-}
-
-STREAM_TO_STATION = {
-    station.stream_url: station for station in RADIOS.values() if station.stream_url
-}
-
 
 class RadioFranceService(xbmc.Monitor):
     def __init__(self):
@@ -53,12 +42,12 @@ class RadioFranceService(xbmc.Monitor):
             radio_id = parse_qs(parsed.query).get("radio_id", [None])[0]
             return RADIOS.get(radio_id)
 
-        for stream_url, station in STREAM_TO_STATION.items():
+        for stream_url, station in STREAMS.items():
             if stream_url in playing_file:
                 return station
         return None
 
-    def _update_now_playing(self, station, playing_file):
+    def _update_now_playing(self, brand_id, station, playing_file):
         try:
             meta, self.remote_hash = live.get_metadata(
                 station.brand_name,
@@ -96,7 +85,7 @@ class RadioFranceService(xbmc.Monitor):
                 return 0.0
 
             title = meta.first_line or meta.second_line
-            fallback_logo = os.path.join(ICONS_DIR, f"{station.brand_id}.png")
+            fallback_logo = os.path.join(ICONS_DIR, f"{brand_id}.png")
             art_url = meta.cover_url or fallback_logo
 
             playing_item = self.player.getPlayingItem()
@@ -139,15 +128,18 @@ class RadioFranceService(xbmc.Monitor):
                 now = time.monotonic()
                 if self.player.isPlaying():
                     playing_file = self.player.getPlayingFile()
-                    station = self._match_station(playing_file)
-                    if station is not None:
+                    radio = self._match_station(playing_file)
+                    if radio is not None:
+                        brand_id, station = radio
                         if self.active_brand != station.brand_name:
                             self._reset_state()
                             self.active_brand = station.brand_name
                             next_poll = 0.0
 
                         if now >= next_poll:
-                            delay = self._update_now_playing(station, playing_file)
+                            delay = self._update_now_playing(
+                                brand_id, station, playing_file
+                            )
                             next_poll = time.monotonic() + delay
                     else:
                         self._reset_state()

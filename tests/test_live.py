@@ -84,7 +84,7 @@ class TestLive(unittest.TestCase):
             "data": json.dumps(
                 [
                     {"_": 1},
-                    {"now": 2, "delayToRefresh": 26},
+                    {"now": 2, "delayToRefresh": 6},
                     {
                         "firstLine": 3,
                         "secondLine": 4,

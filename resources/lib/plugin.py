@@ -4,17 +4,10 @@
 import os
 
 import kaster
-from resources.lib.data import BRANDS
+from resources.lib.data import BRANDS, RADIOS, stream_url
 
 ICONS_DIR = os.path.join(kaster.get_info("path"), "resources", "images")
 FANART = os.path.join(ICONS_DIR, "fanart.jpg")
-
-RADIOS = {
-    radio_id: station
-    for brand in BRANDS.values()
-    for radio_id, station in brand.stations.items()
-}
-
 
 def item(title, brand_id):
     icon = os.path.join(ICONS_DIR, f"{brand_id}.png")
@@ -68,11 +61,12 @@ def brand_radios(folder, brand_id=""):
 
 @kaster.playable
 def play(radio_id=""):
-    station = RADIOS.get(radio_id)
-    if station is None:
+    radio = RADIOS.get(radio_id)
+    if radio is None:
         raise ValueError("Cette station n'est pas disponible.")
+    brand_id, station = radio
 
-    return item(station.title, station.brand_id).hls(station.stream_url)
+    return item(station.title, brand_id).hls(stream_url(radio_id))
 
 
 def run():
