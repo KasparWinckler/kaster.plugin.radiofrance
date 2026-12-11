@@ -92,9 +92,8 @@ class RadioFranceService(xbmc.Monitor):
         )
 
         if signature != self.last_signature and (meta.first_line or meta.second_line):
-            self.last_signature = signature
             if not self.player.isPlayingAudio():
-                return meta.delay_seconds
+                return 0.0
 
             title = meta.first_line or meta.second_line
             fallback_logo = os.path.join(ICONS_DIR, f"{station.brand_id}.png")
@@ -129,6 +128,7 @@ class RadioFranceService(xbmc.Monitor):
 
             li.setArt({"thumb": art_url, "icon": art_url, "fanart": FANART})
             self.player.updateInfoTag(li)
+            self.last_signature = signature
 
         return meta.delay_seconds
 
