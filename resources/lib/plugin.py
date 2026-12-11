@@ -21,6 +21,7 @@ def item(title, brand_id):
     return kaster.ListItem(
         label=title,
         art={"icon": icon, "thumb": icon, "fanart": FANART},
+        videoinfotag={"title": title},
     )
 
 
