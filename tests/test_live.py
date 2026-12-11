@@ -21,12 +21,21 @@ SAMPLE_DEVALUE_PAYLOAD = {
         [
             {"_": 1},
             {"now": 2, "delayToRefresh": 6},
-            {"firstLine": 3, "secondLine": 4, "cover": 5},
+            {
+                "firstLine": 3,
+                "secondLine": 4,
+                "cover": 5,
+                "song": 8,
+            },
             "Viv li (feat. Olivya)",
             "Ireke",
             {"id": 7},
             15000,
             "0d58a8dc-6ff7-4077-af6f-b2f2b7cf2af2",
+            {"year": 9, "release": 10},
+            2026,
+            {"title": 11},
+            "The island",
         ]
     ),
 }
@@ -65,6 +74,8 @@ class TestLive(unittest.TestCase):
             live.IMAGE_CDN + "/0d58a8dc-6ff7-4077-af6f-b2f2b7cf2af2/600x600",
         )
         self.assertEqual(meta.delay_seconds, 15)
+        self.assertEqual(meta.album, "The island")
+        self.assertEqual(meta.year, 2026)
 
     def test_decode_devalue_clamps_delay_and_handles_missing_cover(self):
         payload = {
@@ -85,6 +96,8 @@ class TestLive(unittest.TestCase):
         self.assertEqual(meta.second_line, "")
         self.assertIsNone(meta.cover_url)
         self.assertEqual(meta.delay_seconds, live.MIN_DELAY_SECONDS)
+        self.assertEqual(meta.album, "")
+        self.assertEqual(meta.year, 0)
 
     def test_decode_devalue_rejects_unsupported_and_malformed_payloads(self):
         with self.assertRaises(live.UnsupportedStationError):

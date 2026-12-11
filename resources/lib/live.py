@@ -36,6 +36,8 @@ class LiveMetadata:
     second_line: str
     cover_url: str | None
     delay_seconds: int
+    album: str = ""
+    year: int = 0
 
 
 def discover_remote_hash(session):
@@ -125,6 +127,12 @@ def decode_devalue(outer):
     if not isinstance(cover_id, str) or not cover_id:
         cover_id = None
 
+    song = now.get("song") if isinstance(now.get("song"), dict) else {}
+    release = song.get("release") if isinstance(song.get("release"), dict) else {}
+    album = release.get("title") if isinstance(release.get("title"), str) else ""
+    raw_year = song.get("year")
+    year = raw_year if isinstance(raw_year, int) and raw_year > 0 else 0
+
     delay_seconds = max(
         MIN_DELAY_SECONDS,
         min(MAX_DELAY_SECONDS, int(delay_ms / 1000)),
@@ -135,6 +143,8 @@ def decode_devalue(outer):
         second_line=second_line,
         cover_url=f"{IMAGE_CDN}/{cover_id}/600x600" if cover_id else None,
         delay_seconds=delay_seconds,
+        album=album,
+        year=year,
     )
 
 

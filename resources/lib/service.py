@@ -86,6 +86,8 @@ class RadioFranceService(xbmc.Monitor):
             meta.first_line,
             meta.second_line,
             meta.cover_url,
+            meta.album,
+            meta.year,
         )
 
         if signature != self.last_signature and (meta.first_line or meta.second_line):
@@ -93,11 +95,7 @@ class RadioFranceService(xbmc.Monitor):
             if not self.player.isPlayingAudio():
                 return meta.delay_seconds
 
-            title = (
-                f"{meta.second_line} - {meta.first_line}"
-                if (meta.first_line and meta.second_line)
-                else (meta.first_line or meta.second_line)
-            )
+            track_title = meta.first_line or meta.second_line
             fallback_logo = os.path.join(ICONS_DIR, f"{station.brand_id}.png")
             art_url = meta.cover_url or fallback_logo
 
@@ -108,13 +106,15 @@ class RadioFranceService(xbmc.Monitor):
                 else playing_file
             )
 
-            li = xbmcgui.ListItem(label=title, offscreen=True)
+            li = xbmcgui.ListItem(label=track_title, offscreen=True)
             li.setPath(item_path)
             tag = li.getMusicInfoTag()
-            tag.setTitle(meta.first_line or title)
+            tag.setTitle(track_title)
             if meta.second_line:
                 tag.setArtist(meta.second_line)
-            tag.setAlbum(station.title)
+            tag.setAlbum(meta.album or station.title)
+            if meta.album and meta.year:
+                tag.setYear(meta.year)
             li.setArt({"thumb": art_url, "icon": art_url, "fanart": FANART})
 
             self.player.updateInfoTag(li)
