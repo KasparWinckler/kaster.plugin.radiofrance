@@ -38,6 +38,7 @@ class LiveMetadata:
     delay_seconds: int
     album: str = ""
     year: int = 0
+    is_song: bool = True
 
 
 def discover_remote_hash(session):
@@ -127,7 +128,9 @@ def decode_devalue(outer):
     if not isinstance(cover_id, str) or not cover_id:
         cover_id = None
 
-    song = now.get("song") if isinstance(now.get("song"), dict) else {}
+    raw_song = now.get("song")
+    is_song = isinstance(raw_song, dict)
+    song = raw_song if is_song else {}
     release = song.get("release") if isinstance(song.get("release"), dict) else {}
     album = release.get("title") if isinstance(release.get("title"), str) else ""
     raw_year = song.get("year")
@@ -145,6 +148,7 @@ def decode_devalue(outer):
         delay_seconds=delay_seconds,
         album=album,
         year=year,
+        is_song=is_song,
     )
 
 

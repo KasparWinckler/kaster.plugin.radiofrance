@@ -86,6 +86,7 @@ class RadioFranceService(xbmc.Monitor):
             meta.first_line,
             meta.second_line,
             meta.cover_url,
+            meta.is_song,
             meta.album,
             meta.year,
         )
@@ -95,7 +96,7 @@ class RadioFranceService(xbmc.Monitor):
             if not self.player.isPlayingAudio():
                 return meta.delay_seconds
 
-            track_title = meta.first_line or meta.second_line
+            title = meta.first_line or meta.second_line
             fallback_logo = os.path.join(ICONS_DIR, f"{station.brand_id}.png")
             art_url = meta.cover_url or fallback_logo
 
@@ -106,17 +107,27 @@ class RadioFranceService(xbmc.Monitor):
                 else playing_file
             )
 
-            li = xbmcgui.ListItem(label=track_title, offscreen=True)
+            li = xbmcgui.ListItem(label=title, offscreen=True)
+            li.setLabel(title)
             li.setPath(item_path)
-            tag = li.getMusicInfoTag()
-            tag.setTitle(track_title)
-            if meta.second_line:
-                tag.setArtist(meta.second_line)
-            tag.setAlbum(meta.album or station.title)
-            if meta.album and meta.year:
-                tag.setYear(meta.year)
-            li.setArt({"thumb": art_url, "icon": art_url, "fanart": FANART})
 
+            music_tag = li.getMusicInfoTag()
+            music_tag.setMediaType("song")
+            music_tag.setTitle(title)
+            if meta.first_line and meta.second_line:
+                music_tag.setArtist(meta.second_line)
+            music_tag.setAlbum(
+                (meta.album or station.title)
+                if meta.is_song
+                else (meta.first_line or station.title)
+            )
+            if meta.is_song and meta.album and meta.year:
+                music_tag.setYear(meta.year)
+
+            video_tag = li.getVideoInfoTag()
+            video_tag.setTitle(title)
+
+            li.setArt({"thumb": art_url, "icon": art_url, "fanart": FANART})
             self.player.updateInfoTag(li)
 
         return meta.delay_seconds

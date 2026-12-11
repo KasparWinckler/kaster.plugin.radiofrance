@@ -76,6 +76,37 @@ class TestLive(unittest.TestCase):
         self.assertEqual(meta.delay_seconds, 15)
         self.assertEqual(meta.album, "The island")
         self.assertEqual(meta.year, 2026)
+        self.assertTrue(meta.is_song)
+
+    def test_decode_devalue_program_without_song(self):
+        payload = {
+            "type": "data",
+            "data": json.dumps(
+                [
+                    {"_": 1},
+                    {"now": 2, "delayToRefresh": 26},
+                    {
+                        "firstLine": 3,
+                        "secondLine": 4,
+                        "cover": None,
+                        "song": 5,
+                    },
+                    "Le 12/15",
+                    "Le 12/15 du vendredi 11 décembre 2026",
+                    None,
+                    10000,
+                ]
+            ),
+        }
+
+        meta = live.decode_devalue(payload)
+
+        self.assertFalse(meta.is_song)
+        self.assertEqual(meta.first_line, "Le 12/15")
+        self.assertEqual(meta.second_line, "Le 12/15 du vendredi 11 décembre 2026")
+        self.assertEqual(meta.album, "")
+        self.assertEqual(meta.year, 0)
+        self.assertEqual(meta.delay_seconds, 10)
 
     def test_decode_devalue_clamps_delay_and_handles_missing_cover(self):
         payload = {
