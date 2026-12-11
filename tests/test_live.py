@@ -86,11 +86,31 @@ class TestLive(unittest.TestCase):
         self.assertIsNone(meta.cover_url)
         self.assertEqual(meta.delay_seconds, live.MIN_DELAY_SECONDS)
 
-    def test_decode_devalue_rejects_error_payload(self):
-        with self.assertRaises(ValueError):
+    def test_decode_devalue_rejects_unsupported_and_malformed_payloads(self):
+        with self.assertRaises(live.UnsupportedStationError):
             live.decode_devalue(
                 {"type": "error", "error": {"message": "Bad Request"}, "status": 400}
             )
+
+        for bad_payload in (
+            "not-a-dict",
+            {"type": "error", "status": 500},
+            {"type": "data", "data": "{not-valid-json"},
+            {"type": "data", "data": json.dumps([])},
+            {"type": "data", "data": json.dumps([{"_": 99}])},
+        ):
+            with self.subTest(bad_payload=bad_payload):
+                with self.assertRaises(live.LiveSchemaError):
+                    live.decode_devalue(bad_payload)
+
+    def test_get_metadata_raises_unsupported_on_http_400(self):
+        session = MagicMock()
+        bad_request = MagicMock()
+        bad_request.status_code = 400
+        session.get.return_value = bad_request
+
+        with self.assertRaises(live.UnsupportedStationError):
+            live.get_metadata("francemusique_la_bo", session=session)
 
     def test_get_metadata_recovers_remote_hash_on_404(self):
         session = MagicMock()
@@ -132,10 +152,8 @@ class TestLive(unittest.TestCase):
                                 session=session,
                                 remote_hash=remote_hash,
                             )
-                        except ValueError as e:
-                            if "'status': 400" in str(e):
-                                continue
-                            raise
+                        except live.UnsupportedStationError:
+                            continue
                         self.assertIsInstance(meta, live.LiveMetadata)
                         self.assertGreaterEqual(
                             meta.delay_seconds, live.MIN_DELAY_SECONDS
