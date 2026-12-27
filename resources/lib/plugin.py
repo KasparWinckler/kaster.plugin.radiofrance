@@ -7,23 +7,16 @@ import kaster
 from resources.lib.data import BRANDS, RADIOS, stream_url
 
 ICONS_DIR = os.path.join(kaster.get_info("path"), "resources", "images")
-FANART = kaster.get_info("fanart")
 
 
 def item(title, brand_id):
     icon = os.path.join(ICONS_DIR, f"{brand_id}.png")
-    return kaster.ListItem(
-        label=title,
-        art={
-            "icon": icon,
-            "thumb": icon,
-            "fanart": FANART,
-        },
-        videoinfotag={
-            "mediatype": "video",
-            "title": title,
-            "plot": title,
-        },
+    return kaster.addon_item(
+        {
+            "label": title,
+            "art": {"icon": icon, "thumb": icon},
+            "videoinfotag": {"mediatype": "video", "title": title},
+        }
     )
 
 
