@@ -14,7 +14,8 @@ from resources.lib import live
 from resources.lib.data import RADIOS, STREAMS
 
 ICONS_DIR = os.path.join(kaster.get_info("path"), "resources", "images")
-FANART = os.path.join(ICONS_DIR, "fanart.jpg")
+FANART = kaster.get_info("fanart")
+
 
 class RadioFranceService(xbmc.Monitor):
     def __init__(self):
@@ -24,14 +25,16 @@ class RadioFranceService(xbmc.Monitor):
         self.active_brand = None
         self.last_signature = None
         self.consecutive_failures = 0
-        self.session = kaster.http_cache(
+        self.session = kaster.HttpCache(
             name="live_meta",
             expire_after=10,
             cache_control=False,
         )
-        self.session.headers.update({"User-Agent": ua_generator.generate().text})
+        self.session.headers["User-Agent"] = ua_generator.generate().text
 
     def _reset_state(self):
+        if self.active_brand is not None:
+            self.session.purge()
         self.active_brand = None
         self.last_signature = None
         self.consecutive_failures = 0
@@ -81,9 +84,6 @@ class RadioFranceService(xbmc.Monitor):
         )
 
         if signature != self.last_signature and (meta.first_line or meta.second_line):
-            if not self.player.isPlayingAudio():
-                return 0.0
-
             title = meta.first_line or meta.second_line
             fallback_logo = os.path.join(ICONS_DIR, f"{brand_id}.png")
             art_url = meta.cover_url or fallback_logo
@@ -114,6 +114,7 @@ class RadioFranceService(xbmc.Monitor):
 
             video_tag = li.getVideoInfoTag()
             video_tag.setTitle(title)
+            video_tag.setPlot(title)
 
             li.setArt({"thumb": art_url, "icon": art_url, "fanart": FANART})
             self.player.updateInfoTag(li)
