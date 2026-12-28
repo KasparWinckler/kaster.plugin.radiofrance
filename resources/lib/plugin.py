@@ -37,7 +37,7 @@ def root(folder):
     folder.add_link(kaster.addon_item("Radio France"), all_radios)
 
 
-@kaster.folder
+@kaster.folder(iptv={"countries": "FR", "languages": "fr", "radio": True})
 def all_radios(folder):
     folder.content = "videos"
     folder.category = "Radio France"
